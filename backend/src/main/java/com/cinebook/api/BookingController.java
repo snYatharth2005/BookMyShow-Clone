@@ -1,0 +1,3 @@
+package com.cinebook.api;
+import com.cinebook.service.BookingService;import java.util.List;import org.springframework.http.HttpStatus;import org.springframework.web.bind.annotation.*;
+@RestController @RequestMapping("/api") public class BookingController{private final BookingService booking;public BookingController(BookingService booking){this.booking=booking;}@GetMapping("/shows/{id}/seats") public List<BookingService.SeatResponse> seats(@PathVariable Long id){return booking.listSeats(id);}@PostMapping("/bookings/hold") @ResponseStatus(HttpStatus.CREATED) public BookingService.HoldResponse hold(@RequestBody BookingService.HoldRequest request){return booking.hold(request);}}

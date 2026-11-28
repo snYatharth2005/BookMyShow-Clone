@@ -1,0 +1,47 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: cinebook
+      POSTGRES_PASSWORD: cinebook
+      POSTGRES_DB: cinebook
+    ports:
+      - "5432:5432"
+    volumes:
+      - cinebook_pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U cinebook"]
+      interval: 5s
+      retries: 10
+  backend:
+    image: maven:3.9.9-eclipse-temurin-21
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+      - maven_cache:/root/.m2
+    command: mvn spring-boot:run
+    environment:
+      DATABASE_URL: jdbc:postgresql://postgres:5432/cinebook
+      DATABASE_USER: cinebook
+      DATABASE_PASSWORD: cinebook
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+  frontend:
+    image: node:22-alpine
+    working_dir: /app
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      API_PROXY_TARGET: http://backend:8080
+    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+    ports:
+      - "5173:5173"
+    depends_on:
+      - backend
+volumes:
+  cinebook_pgdata:
+  maven_cache:
