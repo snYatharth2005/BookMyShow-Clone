@@ -1,24 +1,37 @@
 # CineBook
 
-CineBook is a learning-first, BookMyShow-inspired ticket-booking project. The goal is to understand and defend each requirement, design decision, implementation line, and test result.
+A movie-ticket booking system built with React, Spring Boot, and PostgreSQL. CineBook lets a visitor browse movies and showtimes, choose seats, and place a temporary hold while a booking request is recorded.
 
-## Current state
+**Project status:** The browsing and seat-hold flow is implemented. A hold lasts five minutes; it is **not** a paid booking or a ticket. Payments, confirmed bookings, accounts, and production access controls are still in development.
 
-The former prototype remains in Git commit `efe3aea`. The current development slice has four independent Spring Boot services and a React frontend. It supports movie discovery, upcoming show selection, seat availability, and temporary five-minute seat holds. **A hold is not a paid or confirmed booking.** The full product is still being built; Identity, payment, confirmation, and production hardening remain open.
+## What I built
+
+- A React interface for movie discovery, show selection, and seat selection.
+- Four Spring Boot services: **Catalog** serves movies, **Cinema** serves showtimes, **Inventory** owns seat availability, and **Booking** records requests and coordinates holds.
+- A separate PostgreSQL database and Flyway migration history for each service. Services share identifiers through APIs, not database tables.
+- An all-or-nothing hold for up to eight seats. Inventory locks the requested seat rows in a database transaction so competing requests cannot both take the same seat.
+- Retry handling for uncertain responses. Booking persists the request first, then calls Inventory with the booking ID as an idempotency key. An exact retry can recover the same active hold.
+- Expiry handling: availability reads recognize expired holds, and a scheduled worker releases expired reservations in batches.
+
+## Why these boundaries matter
+
+Inventory is the authority for who holds a seat. Booking owns the customer-facing request and its state, but it cannot mark a seat as taken by editing Inventory's tables. This keeps the concurrency rule in one place, including when multiple Inventory instances run.
+
+The hardest case tested so far is two Inventory instances receiving competing requests for the same seat. One request held it and the other received a conflict. A separate retry check returned the same reservation for the same booking reference. These are focused integration checks, not load-test results.
+
+For the design decisions and unresolved failure cases, see [architecture](docs/ARCHITECTURE.md), [database ownership](docs/DATABASE.md), and the [decision records](docs/adr/).
 
 ## Run locally
 
-Requires Docker Desktop or Docker Engine with Compose. Copy `.env.example` to `.env`, replace every placeholder with a unique local password, then run:
+Requires Docker Engine or Docker Desktop with Compose. Copy `.env.example` to `.env`, replace each placeholder with a local password, then run:
 
 ```bash
 docker compose up -d
 ```
 
-Open `http://localhost:5173`. Catalog runs on port `8081`, Cinema on `8082`, and Inventory on `8083`, and Booking on `8084`. The demo profile creates fictional movies, shows, and seats only when each database is first initialized. The shows are dated relative to that first initialization; an old demo volume will eventually have no upcoming shows. Database volumes persist across container restarts. Keep `.env` private.
+Open **http://localhost:5173**. The demo profile seeds fictional movies, shows, and seats on first database initialization. Show dates are relative to that initial seed, so an old volume may eventually show no upcoming screenings.
 
-For a clean local environment, stop the stack and deliberately remove its demo volume only after checking that it contains no data you need. The app does not require that operation for ordinary restarts.
-
-## Verify
+To run the service tests and frontend build separately:
 
 ```bash
 cd services/catalog-service && mvn test
@@ -28,25 +41,10 @@ cd ../booking-service && mvn test
 cd ../../frontend && npm ci && npm run build
 ```
 
-For the two-instance locking check, start a second Inventory instance on port `8084` against the same database, then run `python tests/integration/concurrent_hold.py http://localhost:8083 http://localhost:8084 1`. The script expects one `201`, one `409`, and a held seat.
-The same-reference retry check is `python tests/integration/idempotent_hold.py http://localhost:8083 http://localhost:8084 1`. It expects two `201` responses containing the same reservation ID and a `409` for a mismatched retry.
+## Current limits and next work
 
-The four services own separate PostgreSQL databases and Flyway histories. Compose uses local demo credentials from `.env`. The frontend uses Vite's development proxy to contact each service; a production gateway has not been built.
+The Booking API has been exercised directly, but the latest browser-to-Booking proxy check ended with an interrupted response and needs investigation. The APIs are currently unauthenticated. Next work includes resolving that integration issue, securing service calls, and completing cancellation and confirmation rules. Payment integration is planned for a later phase.
 
-## API endpoints
+See [current progress](docs/PROGRESS.md), the [roadmap](docs/ROADMAP.md), and the [API notes](docs/api/CURRENT_API.md) for the detailed state of the project.
 
-| Service | Endpoint | Purpose |
-| --- | --- | --- |
-| Catalog | `GET /api/movies` | Published movies |
-| Catalog | `GET /api/movies/{id}` | Published movie detail |
-| Cinema | `GET /api/shows?movieId={id}` | Upcoming shows |
-| Inventory | `GET /api/inventory/shows/{id}/seats` | Seat availability |
-| Inventory | `POST /api/inventory/reservations` | Atomic temporary hold of 1–8 seats |
-| Booking | `POST /api/bookings` | Persist intent and request a temporary hold with a UUID `Idempotency-Key` |
-| Booking | `GET /api/bookings/{id}` | Read temporary booking state |
-
-Example hold body: `{"showId":1,"seatIds":[1,2],"bookingReference":"a-new-uuid"}`. A conflicting request returns HTTP `409`. This public demo endpoint is **not suitable for production** until identity, booking orchestration, authorization, abuse controls, and payment-aware states are implemented.
-
-Start with [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), [docs/PROGRESS.md](docs/PROGRESS.md), [docs/WORKLOG.md](docs/WORKLOG.md), and [docs/REQUIREMENTS.md](docs/REQUIREMENTS.md). Design and interview notes are in `docs/`.
-
-This is an independent educational project, not affiliated with BookMyShow. We will use original branding, code, and appropriately licensed assets. Publicly visible product behavior is evidence for requirements; its private architecture is unknown.
+CineBook is an independent project inspired by public ticket-booking experiences. It is not affiliated with BookMyShow.

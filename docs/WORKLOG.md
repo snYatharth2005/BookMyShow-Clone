@@ -62,3 +62,11 @@ Use dated entries to preserve meaningful actions and why they were taken. This i
 - **Tested earlier in this session:** Three Booking unit tests, frontend production build, and a direct local Booking HTTP hold/retry succeeded. Inventory's two-instance retry check succeeded. The new 404 mapping for a missing booking ID has not yet passed a completed rerun.
 - **Observed limitation:** A fresh frontend-proxy end-to-end request ended prematurely despite running containers and startup logs showing application startup. The local Java test rerun stalled and was interrupted. Neither check is counted as passed. Browser visual QA remains blocked by automatic approval review.
 - **Next:** Diagnose proxy HTTP response, rerun Booking tests and missing-ID check, then continue booking lifecycle and security work. Git commit/push remain paused after approval was rejected.
+
+## 9 December 2026 — Recruiter-facing README
+
+- **Objective:** Replace the process-heavy README with a short project overview suitable for a recruiter.
+- **Source:** Reviewed the implemented services, frontend package, architecture notes, and current progress. No application behavior changed.
+- **Changed:** `README.md` now leads with the user journey, implemented service boundaries, concurrency and retry decisions, a minimal local run path, and honest current limits. Detailed design and API notes remain linked.
+- **Verification:** Checked the Markdown diff and links locally. No runtime test was needed for this documentation-only edit.
+- **Next:** Resolve the frontend proxy integration issue and continue the booking lifecycle.
