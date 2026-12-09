@@ -1,3 +1,0 @@
-package com.cinebook.repo;
-import com.cinebook.domain.Booking;import org.springframework.data.jpa.repository.JpaRepository;
-public interface BookingRepository extends JpaRepository<Booking,Long>{}

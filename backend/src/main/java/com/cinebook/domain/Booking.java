@@ -1,3 +1,0 @@
-package com.cinebook.domain;
-import jakarta.persistence.*;import java.math.BigDecimal;import java.time.OffsetDateTime;import java.util.UUID;
-@Entity @Table(name="bookings") public class Booking {@Id @GeneratedValue(strategy=GenerationType.IDENTITY) public Long id;@ManyToOne(fetch=FetchType.LAZY) @JoinColumn(name="show_id") public CinemaShow show;@Column(name="customer_email") public String customerEmail;public String status;@Column(name="hold_token") public UUID holdToken;@Column(name="expires_at") public OffsetDateTime expiresAt;@Column(name="total_amount") public BigDecimal totalAmount;@Column(name="created_at") public OffsetDateTime createdAt;}

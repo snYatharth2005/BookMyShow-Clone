@@ -1,16 +1,187 @@
-import React,{useEffect,useMemo,useState} from 'react';
-import{createRoot}from'react-dom/client';
-import{BrowserRouter,Routes,Route,useNavigate,useParams,Link}from'react-router-dom';
-import{Search,MapPin,ChevronDown,Menu,Ticket,Star,ArrowRight,CalendarDays,Clock,Heart,ChevronLeft,CheckCircle2,X,Film,Armchair,Instagram,Facebook,Twitter}from'lucide-react';
-import axios from 'axios';import{fallbackMovies,demoTheatres}from './data';import './styles.css';
-const api=axios.create({baseURL:'/api'});
-const money=n=>'₹'+Number(n).toLocaleString('en-IN');
-function Header({search,setSearch}){const[city,setCity]=useState('Mumbai');const[cityOpen,setCityOpen]=useState(false);return <><header className="topbar"><div className="container topbar-inner"><Link to="/" className="brand"><span className="brand-icon"><Ticket size={22}/></span>cine<span>book</span><small>SHOWTIME STARTS HERE</small></Link><div className="search-wrap"><Search size={19} color="#777"/><input aria-label="Search movies" placeholder="Search for Movies, Events, Plays, Sports and Activities" value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<button onClick={()=>setSearch('')} aria-label="Clear search"><X size={15}/></button>}</div><div className="header-right"><div className="city-selector"><button onClick={()=>setCityOpen(!cityOpen)} className="city-button"><MapPin size={17}/>{city}<ChevronDown size={14}/></button>{cityOpen&&<div className="city-popup">{['Mumbai','Delhi NCR','Bengaluru','Pune','Hyderabad','Chennai'].map(c=><button key={c} onClick={()=>{setCity(c);setCityOpen(false)}}>{c}</button>)}</div>}</div><button className="sign-in" onClick={()=>alert('Authentication is planned for Phase 2. This MVP has a demo booking flow.')}>Sign in</button><button className="icon-button" aria-label="Menu"><Menu size={23}/></button></div></div></header><nav className="subnav"><div className="container subnav-inner"><div className="nav-left"><Link to="/" className="nav-active">Movies</Link><a href="#events">Stream</a><a href="#events">Events</a><a href="#events">Plays</a><a href="#events">Sports</a><a href="#events">Activities</a></div><div className="nav-right"><a href="#events">ListYourShow</a><a href="#events">Corporates</a><a href="#events">Offers</a><a href="#events">Gift Cards</a></div></div></nav></>}
-function Poster({movie}){return <div className="poster" style={{backgroundImage:`linear-gradient(0deg,rgba(4,5,15,.84),transparent 55%),url("${movie.poster}")`}}><div className="poster-mark">CINEBOOK ORIGINAL</div><div className="poster-title">{movie.title}</div><div className="poster-rating"><Star size={14} fill="currentColor"/>{movie.rating || '8.5'}/10</div></div>}
-function Home({movies,search}){const filtered=movies.filter(m=>(m.title+' '+m.genre+' '+m.language).toLowerCase().includes(search.toLowerCase()));return <><section className="hero"><div className="container hero-inner"><div className="hero-copy"><span className="eyebrow"><span className="eyebrow-dot"/> THE BIG SCREEN AWAITS</span><h1>Great stories.<br/><em>Better on the big screen.</em></h1><p>Find the latest movies, pick your perfect seats, and make every moment unforgettable.</p><Link to="/movie/1" className="hero-cta">Explore Movies <ArrowRight size={18}/></Link><div className="hero-info"><span><Star size={16} fill="currentColor"/> Trending releases</span><span><Ticket size={16}/> Seamless booking</span></div></div><div className="hero-visual"><div className="hero-image"/><div className="floating-ticket"><div className="floating-label">YOUR NEXT EXPERIENCE</div><div className="floating-title">Lights. Camera.<br/>Magic.</div><div className="ticket-bottom"><span>NOW SHOWING</span><Ticket size={25}/></div></div></div></div></section><main><section className="section container" id="movies"><div className="section-heading"><div><span className="section-kicker">CURATED FOR YOU</span><h2>Recommended Movies <span className="title-spark">✦</span></h2><p>Handpicked stories worth leaving the couch for</p></div><a href="#movies" className="see-all">See All <ArrowRight size={15}/></a></div><div className="movie-grid">{filtered.map(movie=><Link className="movie-card" key={movie.id} to={'/movie/'+movie.id}><Poster movie={movie}/><div className="movie-meta"><h3>{movie.title}</h3><p>{movie.genre}</p></div></Link>)}</div>{!filtered.length&&<p className="empty">No movies found. Try another search.</p>}</section><section className="promo" id="events"><div className="container promo-inner"><div className="promo-icon"><Ticket size={36}/></div><div><span>BEYOND THE MOVIES</span><h2>Live moments. Unforgettable memories.</h2><p>Concerts, comedy, sports & experiences — coming to CineBook soon.</p></div><div className="promo-pill">COMING SOON <ArrowRight size={17}/></div></div></section><section className="container section features"><div className="feature"><div className="feature-icon"><Armchair/></div><h3>Pick your perfect seat</h3><p>See the full seating layout and choose exactly where you want to sit.</p></div><div className="feature"><div className="feature-icon"><Ticket/></div><h3>Book in a few clicks</h3><p>From discovering a movie to securing your spot — all in one place.</p></div><div className="feature"><div className="feature-icon"><Heart/></div><h3>Made for movie lovers</h3><p>Every detail designed to make your next cinema visit feel special.</p></div></section></main></>}
-function Detail({movies}){const{id}=useParams();const movie=movies.find(m=>String(m.id)===id);const navigate=useNavigate();if(!movie)return <div className="container missing">Movie not found. <Link to="/">Go home</Link></div>;return <><div className="detail-hero" style={{backgroundImage:`linear-gradient(90deg,#10101b 9%,rgba(16,16,27,.96) 40%,rgba(16,16,27,.40)),url("${movie.poster}")`}}><div className="container detail-inner"><div className="detail-poster"><Poster movie={movie}/></div><div className="detail-content"><span className="section-kicker light">NOW SHOWING</span><h1>{movie.title}</h1><div className="detail-rating"><Star size={21} fill="currentColor"/><strong>{movie.rating||'8.5'}/10</strong><span>Audience rating</span></div><div className="detail-chips"><span>2D</span><span>{movie.language}</span><span>{movie.durationMinutes} min</span><span>{movie.certificate}</span></div><p>{movie.genre}</p><button className="primary-button" onClick={()=>navigate('/movie/'+movie.id+'/shows')}>Book tickets <ArrowRight size={18}/></button></div></div></div><div className="container detail-about"><h2>About the movie</h2><p>{movie.description}</p><hr/><h2>Your next movie moment starts here.</h2><p>Choose your cinema and showtime to find your perfect seats.</p></div></>}
-function Shows({movies}){const{id}=useParams();const movie=movies.find(m=>String(m.id)===id);const[shows,setShows]=useState([]);const[date,setDate]=useState(0);const navigate=useNavigate();const dates=Array.from({length:5},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i);return{day:d.toLocaleDateString('en-IN',{weekday:'short'}),num:d.getDate(),month:d.toLocaleDateString('en-IN',{month:'short'}),iso:d.toISOString().slice(0,10)}});useEffect(()=>{api.get('/movies/'+id+'/shows').then(r=>setShows(r.data)).catch(()=>{})},[id]);if(!movie)return <p className="container missing">Movie not found</p>;return <main className="shows-page"><div className="container"><div className="shows-heading"><Link to={'/movie/'+id}><ChevronLeft size={18}/> Back to movie</Link><h1>{movie.title}</h1><p>{movie.certificate} · {movie.genre} · {movie.language}</p></div><div className="date-panel"><CalendarDays size={21}/><div className="dates">{dates.map((d,i)=><button className={'date '+(date===i?'active':'')} key={d.iso} onClick={()=>setDate(i)}><span>{d.day}</span><strong>{d.num}</strong><span>{d.month}</span></button>)}</div></div><div className="theatre-heading"><strong>All cinemas</strong><span><span className="dot-available"/> Available <span className="dot-fast"/> Filling fast</span></div><div className="theatre-list">{demoTheatres.map((theatre,ti)=><div className="theatre" key={theatre.id}><div className="theatre-info"><h3><Heart size={18}/>{theatre.name}</h3><p>{theatre.area}</p><div className="theatre-features">{theatre.features.map(f=><span key={f}>✓ {f}</span>)}</div></div><div className="time-list">{theatre.times.map((time,i)=>{const real=shows[(ti*4+i)%Math.max(1,shows.length)];return <button key={time} onClick={()=>navigate('/show/'+(real?.id||((ti*4+i)+1))+'/seats',{state:{movie, theatre:theatre.name,time,date:dates[date].iso}})}><strong>{time}</strong><small>2D · {i%2?'₹250':'₹180'}</small></button>})}</div></div>)}</div><p className="disclaimer">Demo cinemas and showtimes shown for UI preview. Live seat inventory is available when the backend is running.</p></div></main>}
-function SeatPage({movies}){const{id}=useParams();const navigate=useNavigate();const[movie,setMovie]=useState(movies[0]);const[seats,setSeats]=useState([]);const[selected,setSelected]=useState([]);const[error,setError]=useState('');const[booking,setBooking]=useState(null);const[busy,setBusy]=useState(false);const[apiLive,setApiLive]=useState(false);useEffect(()=>{api.get('/shows/'+id+'/seats').then(r=>{setSeats(r.data);setApiLive(true)}).catch(()=>{setApiLive(false);setSeats(Array.from({length:80},(_,i)=>({id:i+1,rowLabel:String.fromCharCode(65+Math.floor(i/10)),seatNumber:(i%10)+1,status:[3,17,31,32,54].includes(i)?'BOOKED':'AVAILABLE',price:Math.floor(i/10)<3?300:180})))})},[id]);const toggle=seat=>{if(seat.status!=='AVAILABLE')return;setError('');setSelected(prev=>prev.includes(seat.id)?prev.filter(x=>x!==seat.id):prev.length<8?[...prev,seat.id]:prev)};const total=selected.reduce((a,id)=>a+Number(seats.find(s=>s.id===id)?.price||0),0);async function reserve(){if(!selected.length)return;if(!apiLive){setError('Demo preview only. Start the Spring Boot backend and PostgreSQL to create real seat holds.');return;}setBusy(true);setError('');try{const r=await api.post('/bookings/hold',{showId:Number(id),seatIds:selected,customerEmail:'demo@cinebook.local'});setBooking(r.data);setSelected([]);const refreshed=await api.get('/shows/'+id+'/seats');setSeats(refreshed.data)}catch(e){setError(e.response?.data?.message||'Seats could not be held. Refresh and try again.');const refreshed=await api.get('/shows/'+id+'/seats').catch(()=>null);if(refreshed)setSeats(refreshed.data)}finally{setBusy(false)}}return <main className="seat-page"><div className="seat-top"><div className="container seat-top-inner"><Link to="/" className="seat-back"><ChevronLeft size={21}/></Link><div><h2>Choose your seats</h2><p>Movie show #{id} · Screen 1 · Mumbai</p></div><span className="seat-limit">Up to 8 seats</span></div></div><div className="container seat-layout"><div className="seat-legend"><span><i className="legend-box available"/> Available</span><span><i className="legend-box selected"/> Selected</span><span><i className="legend-box booked"/> Sold / held</span></div><div className="seat-layout-inner"><p className="category-label">SELECT YOUR SEATS</p><div className="seat-grid">{Array.from(new Set(seats.map(s=>s.rowLabel))).map(row=><div className="seat-row" key={row}><span className="row-label">{row}</span>{seats.filter(s=>s.rowLabel===row).sort((a,b)=>a.seatNumber-b.seatNumber).map(s=><button key={s.id} title={`${row}${s.seatNumber} · ${money(s.price)}`} disabled={s.status!=='AVAILABLE'} className={'seat '+(selected.includes(s.id)?'seat-selected':s.status==='AVAILABLE'?'seat-available':'seat-booked')} onClick={()=>toggle(s)}>{s.seatNumber}</button>)}<span className="row-label">{row}</span></div>)}</div><div className="screen"><div className="screen-curve"/><p>ALL EYES THIS WAY PLEASE</p></div></div></div><div className="booking-bar"><div className="container booking-bar-inner"><div><small>{selected.length} seat{selected.length===1?'':'s'} selected</small><h3>{money(total)}</h3><p>{selected.map(id=>{const s=seats.find(x=>x.id===id);return s?.rowLabel+s?.seatNumber}).join(', ')||'Choose seats to continue'}</p></div><button className="primary-button" disabled={!selected.length||busy} onClick={reserve}>{busy?'Reserving…':'Reserve seats'} <ArrowRight size={18}/></button></div>{error&&<div className="container error-message">{error}</div>}</div>{booking&&<div className="overlay"><div className="success-modal"><CheckCircle2 size={54} color="#20a36c"/><h2>Seats held!</h2><p>Your seats are reserved temporarily for 5 minutes. Payment verification will be implemented in the next phase.</p><div className="booking-ref">Booking #{booking.bookingId}<br/>Expires: {new Date(booking.expiresAt).toLocaleTimeString()}</div><button className="primary-button" onClick={()=>{setBooking(null);navigate('/')}}>Back to movies</button></div></div>}</main>}
-function Footer(){return <footer className="footer"><div className="container footer-inner"><div><div className="brand footer-brand"><span className="brand-icon"><Ticket size={20}/></span>cine<span>book</span></div><p>Built for the love of movies. A portfolio learning project, not affiliated with BookMyShow.</p></div><div className="footer-links"><a href="#movies">Movies</a><a href="#events">Experiences</a><a href="https://github.com" target="_blank" rel="noreferrer">GitHub</a></div></div><div className="container copyright">© {new Date().getFullYear()} CineBook · Demo experience</div></footer>}
-function App(){const[search,setSearch]=useState('');const[movies,setMovies]=useState(fallbackMovies);useEffect(()=>{api.get('/movies').then(r=>{if(r.data.length)setMovies(r.data)}).catch(()=>{})},[]);return <><Header search={search} setSearch={setSearch}/><Routes><Route path="/" element={<Home movies={movies} search={search}/>}/><Route path="/movie/:id" element={<Detail movies={movies}/>}/><Route path="/movie/:id/shows" element={<Shows movies={movies}/>}/><Route path="/show/:id/seats" element={<SeatPage movies={movies}/>}/></Routes><Footer/></>};
-createRoot(document.getElementById('root')).render(<BrowserRouter><App/></BrowserRouter>);
+import React, { useEffect, useState } from 'react';
+import { createRoot } from 'react-dom/client';
+import { BrowserRouter, Link, Route, Routes, useParams } from 'react-router-dom';
+import './styles.css';
+import './seat.css';
+import './booking.css';
+
+async function readJson(path, signal) {
+  const response = await fetch(path, { signal });
+  if (!response.ok) throw new Error(`Request failed (${response.status})`);
+  return response.json();
+}
+
+function useResource(path) {
+  const [state, setState] = useState({ loading: true, data: null, error: null });
+  useEffect(() => {
+    const request = new AbortController();
+    setState({ loading: true, data: null, error: null });
+    readJson(path, request.signal)
+      .then(data => setState({ loading: false, data, error: null }))
+      .catch(error => {
+        if (error.name !== 'AbortError') setState({ loading: false, data: null, error });
+      });
+    return () => request.abort();
+  }, [path]);
+  return state;
+}
+
+function Header() {
+  return <header className="header"><div className="shell header-inner">
+    <Link className="brand" to="/">cine<span>book</span><small>LIGHTS. CAMERA. YOU.</small></Link>
+    <nav aria-label="Main navigation"><Link to="/">Movies</Link><span>Events — coming soon</span></nav>
+    <div className="location" aria-label="Demo city">Mumbai · Demo city</div>
+  </div></header>;
+}
+
+function Status({ resource, empty }) {
+  if (resource.loading) return <p className="state" role="status">Loading…</p>;
+  if (resource.error) return <p className="state error" role="alert">Unable to load this page. Please refresh and try again.</p>;
+  if (Array.isArray(resource.data) && resource.data.length === 0) return <p className="state">{empty}</p>;
+  return null;
+}
+
+function Home() {
+  const movies = useResource('/api/movies');
+  const [query, setQuery] = useState('');
+  const visible = (movies.data || []).filter(movie =>
+    `${movie.title} ${movie.language}`.toLowerCase().includes(query.trim().toLowerCase()));
+  return <>
+    <section className="hero"><div className="shell hero-inner"><div>
+      <p className="eyebrow">YOUR NEXT STORY STARTS HERE</p>
+      <h1>Feel more.<br/><em>Watch together.</em></h1>
+      <p className="hero-copy">Discover a film, find a show and make a night of it.</p>
+      <a className="button" href="#movies">Explore movies <span aria-hidden="true">↗</span></a>
+    </div><div className="hero-art" aria-hidden="true"><div className="reel">✦</div><span>THE BIG SCREEN AWAITS</span></div></div></section>
+    <main className="shell section" id="movies">
+      <div className="section-top"><div><p className="eyebrow accent">NOW SHOWING</p><h2>Find your movie</h2></div>
+        <label className="search">Search movies <input value={query} onChange={event => setQuery(event.target.value)} placeholder="Title or language" /></label></div>
+      <Status resource={movies} empty="No movies are available yet." />
+      {!movies.loading && !movies.error && <div className="movie-grid">
+        {visible.map((movie, index) => <Link className="movie-card" key={movie.id} to={`/movies/${movie.id}`}>
+          <div className={`poster poster-${index % 3}`}><span className="poster-kicker">CINEBOOK ORIGINAL</span><strong>{movie.title}</strong><span>IN CINEMAS</span></div>
+          <h3>{movie.title}</h3><p>{movie.language} · {movie.durationMinutes} min</p>
+        </Link>)}
+      </div>}
+      {!movies.loading && !movies.error && visible.length === 0 && movies.data.length > 0 && <p className="state">No movies match your search.</p>}
+    </main>
+  </>;
+}
+
+function MovieDetail() {
+  const { id } = useParams();
+  const movie = useResource(`/api/movies/${id}`);
+  const shows = useResource(`/api/shows?movieId=${id}`);
+  return <main className="shell detail">
+    <Link className="back" to="/">← All movies</Link>
+    <Status resource={movie} />
+    {movie.data && <><div className="detail-heading"><div className="detail-symbol" aria-hidden="true">✦</div><div>
+      <p className="eyebrow accent">NOW SHOWING</p><h1>{movie.data.title}</h1>
+      <p className="metadata">{movie.data.language} · {movie.data.durationMinutes} min</p>
+      <p className="synopsis">{movie.data.synopsis}</p>
+    </div></div><section className="show-section"><p className="eyebrow accent">PICK YOUR MOMENT</p><h2>Upcoming shows</h2>
+      <Status resource={shows} empty="No upcoming shows for this movie." />
+      {shows.data?.length > 0 && <div className="show-list">{shows.data.map(show =>
+        <div className="show" key={show.id}><div><strong>{show.cinemaName}</strong><p>{show.screenName}</p></div>
+          <div className="show-action"><time dateTime={show.startsAt}>{new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: 'short', timeZone: 'Asia/Kolkata' }).format(new Date(show.startsAt))}</time>
+            <Link className="show-link" to={`/shows/${show.id}/seats`}>Choose seats →</Link></div>
+        </div>)}</div>}
+      <p className="note">Demo showtimes and seats. A seat hold is temporary and is not a paid ticket.</p>
+    </section></>}
+  </main>;
+}
+
+function SeatPage() {
+  const { showId } = useParams();
+  const resource = useResource(`/api/inventory/shows/${showId}/seats`);
+  const [seats, setSeats] = useState([]);
+  const [selected, setSelected] = useState([]);
+  const [hold, setHold] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [remaining, setRemaining] = useState(0);
+  const [email, setEmail] = useState('');
+  const [requestKey, setRequestKey] = useState(null);
+  const [unknown, setUnknown] = useState(false);
+
+  useEffect(() => { if (resource.data) setSeats(resource.data); }, [resource.data]);
+  useEffect(() => {
+    if (!hold) return;
+    const tick = () => setRemaining(Math.max(0, Math.ceil((new Date(hold.expiresAt).getTime() - Date.now()) / 1000)));
+    tick();
+    const timer = setInterval(tick, 1000);
+    return () => clearInterval(timer);
+  }, [hold]);
+
+  function toggle(id) {
+    if (unknown) return;
+    setSelected(current => current.includes(id) ? current.filter(value => value !== id) : current.length < 8 ? [...current, id] : current);
+  }
+
+  async function reserve() {
+    if (!/^\S+@\S+\.\S+$/.test(email.trim())) {
+      setError('Enter a valid email address before holding seats.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    const key = requestKey || crypto.randomUUID();
+    setRequestKey(key);
+    try {
+      const response = await fetch('/api/bookings', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key },
+        body: JSON.stringify({ showId: Number(showId), seatIds: selected, customerEmail: email.trim() }),
+      });
+      const booking = await response.json();
+      if (response.status === 202) {
+        setUnknown(true);
+        setError('The outcome is still being checked. Use the button again to retry the same request.');
+        return;
+      }
+      if (response.status === 409) {
+        setUnknown(false);
+        setRequestKey(null);
+        setError('A seat was taken. Please choose again.');
+        readJson(`/api/inventory/shows/${showId}/seats`).then(setSeats).catch(() => {});
+        return;
+      }
+      if (!response.ok) throw new Error('Could not hold these seats.');
+      setUnknown(false);
+      setHold(booking);
+      setSelected([]);
+      readJson(`/api/inventory/shows/${showId}/seats`).then(setSeats).catch(() => {});
+    } catch (cause) {
+      setUnknown(true);
+      setError('The request outcome is unknown. Retry with the same selection to check it.');
+      readJson(`/api/inventory/shows/${showId}/seats`).then(setSeats).catch(() => {});
+    } finally { setBusy(false); }
+  }
+
+  const total = selected.reduce((sum, id) => sum + Number(seats.find(seat => seat.id === id)?.price || 0), 0);
+  const rows = [...new Set(seats.map(seat => seat.rowLabel))];
+  return <main className="shell detail seat-page"><Link className="back" to="/">← Movies</Link>
+    <p className="eyebrow accent">SHOW #{showId}</p><h1>Choose your seats</h1>
+    <p className="metadata">Select up to eight seats. Prices are shown in Indian rupees.</p>
+    <Status resource={resource} empty="No seats are configured for this show." />
+    {seats.length > 0 && <div className="seat-map"><div className="seat-legend"><span>□ Available</span><span>■ Selected</span><span>▣ Held or sold</span></div>
+      {rows.map(row => <div className="seat-row" key={row}><strong>{row}</strong>{seats.filter(seat => seat.rowLabel === row).map(seat =>
+        <button key={seat.id} className={`seat ${selected.includes(seat.id) ? 'chosen' : seat.status.toLowerCase()}`}
+          disabled={seat.status !== 'AVAILABLE' || Boolean(hold) || unknown} onClick={() => toggle(seat.id)}
+          aria-label={`${row}${seat.seatNumber}, ₹${seat.price}, ${seat.status.toLowerCase()}`}
+          aria-pressed={selected.includes(seat.id)}>{seat.seatNumber}</button>)}</div>)}
+      <div className="screen">SCREEN THIS WAY</div></div>}
+    <label className="email-input">Email for booking updates<input type="email" value={email} onChange={event => setEmail(event.target.value)}
+      placeholder="you@example.com" disabled={Boolean(hold) || unknown} autoComplete="email" /></label>
+    {error && <p className="state error" role="alert">{error}</p>}
+    {hold && <div className="state success" role="status"><strong>Seats held temporarily.</strong> Your hold expires in {Math.floor(remaining / 60)}:{String(remaining % 60).padStart(2, '0')}. This is not a confirmed booking or payment.</div>}
+    <div className="reserve-bar"><div><strong>{selected.length} seat{selected.length === 1 ? '' : 's'}</strong><p>₹{total.toLocaleString('en-IN')}</p></div>
+      <button className="button" disabled={!selected.length || busy || Boolean(hold)} onClick={reserve}>{busy ? 'Checking…' : unknown ? 'Retry same request' : 'Hold seats'}</button></div>
+  </main>;
+}
+
+function App() {
+  return <><Header /><Routes><Route path="/" element={<Home />} /><Route path="/movies/:id" element={<MovieDetail />} /><Route path="/shows/:showId/seats" element={<SeatPage />} /></Routes>
+    <footer className="footer"><div className="shell">CineBook · An independent engineering project · Fictional films and cinemas</div></footer></>;
+}
+
+createRoot(document.getElementById('root')).render(<BrowserRouter><App /></BrowserRouter>);

@@ -2,46 +2,115 @@ services:
   postgres:
     image: postgres:16-alpine
     environment:
-      POSTGRES_USER: cinebook
-      POSTGRES_PASSWORD: cinebook
-      POSTGRES_DB: cinebook
-    ports:
-      - "5432:5432"
+      POSTGRES_USER: cinebook_admin
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      CATALOG_DATABASE_PASSWORD: ${CATALOG_DATABASE_PASSWORD:?Set CATALOG_DATABASE_PASSWORD in .env}
+      CINEMA_DATABASE_PASSWORD: ${CINEMA_DATABASE_PASSWORD:?Set CINEMA_DATABASE_PASSWORD in .env}
+      INVENTORY_DATABASE_PASSWORD: ${INVENTORY_DATABASE_PASSWORD:?Set INVENTORY_DATABASE_PASSWORD in .env}
+      BOOKING_DATABASE_PASSWORD: ${BOOKING_DATABASE_PASSWORD:?Set BOOKING_DATABASE_PASSWORD in .env}
     volumes:
-      - cinebook_pgdata:/var/lib/postgresql/data
+      - postgres_data:/var/lib/postgresql/data
+      - ./infrastructure/postgres/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U cinebook"]
+      test: ["CMD-SHELL", "pg_isready -U cinebook_admin -d postgres"]
       interval: 5s
       retries: 10
-  backend:
+
+  catalog:
     image: maven:3.9.9-eclipse-temurin-21
     working_dir: /app
     volumes:
-      - ./backend:/app
+      - ./services/catalog-service:/app
       - maven_cache:/root/.m2
-    command: mvn spring-boot:run
+    command: mvn -q spring-boot:run
     environment:
-      DATABASE_URL: jdbc:postgresql://postgres:5432/cinebook
-      DATABASE_USER: cinebook
-      DATABASE_PASSWORD: cinebook
-    ports:
-      - "8080:8080"
+      SPRING_PROFILES_ACTIVE: demo
+      CATALOG_DATABASE_URL: jdbc:postgresql://postgres:5432/catalog_db
+      CATALOG_DATABASE_USER: catalog_user
+      CATALOG_DATABASE_PASSWORD: ${CATALOG_DATABASE_PASSWORD:?Set CATALOG_DATABASE_PASSWORD in .env}
     depends_on:
       postgres:
         condition: service_healthy
+    ports:
+      - "8081:8081"
+
+  cinema:
+    image: maven:3.9.9-eclipse-temurin-21
+    working_dir: /app
+    volumes:
+      - ./services/cinema-service:/app
+      - maven_cache:/root/.m2
+    command: mvn -q spring-boot:run
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      CINEMA_DATABASE_URL: jdbc:postgresql://postgres:5432/cinema_db
+      CINEMA_DATABASE_USER: cinema_user
+      CINEMA_DATABASE_PASSWORD: ${CINEMA_DATABASE_PASSWORD:?Set CINEMA_DATABASE_PASSWORD in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8082:8082"
+
+  inventory:
+    image: maven:3.9.9-eclipse-temurin-21
+    working_dir: /app
+    volumes:
+      - ./services/inventory-service:/app
+      - maven_cache:/root/.m2
+    command: mvn -q spring-boot:run
+    environment:
+      SPRING_PROFILES_ACTIVE: demo
+      INVENTORY_DATABASE_URL: jdbc:postgresql://postgres:5432/inventory_db
+      INVENTORY_DATABASE_USER: inventory_user
+      INVENTORY_DATABASE_PASSWORD: ${INVENTORY_DATABASE_PASSWORD:?Set INVENTORY_DATABASE_PASSWORD in .env}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8083:8083"
+
+  booking:
+    image: maven:3.9.9-eclipse-temurin-21
+    working_dir: /app
+    volumes:
+      - ./services/booking-service:/app
+      - maven_cache:/root/.m2
+    command: mvn -q spring-boot:run
+    environment:
+      BOOKING_DATABASE_URL: jdbc:postgresql://postgres:5432/booking_db
+      BOOKING_DATABASE_USER: booking_user
+      BOOKING_DATABASE_PASSWORD: ${BOOKING_DATABASE_PASSWORD:?Set BOOKING_DATABASE_PASSWORD in .env}
+      INVENTORY_BASE_URL: http://inventory:8083
+    depends_on:
+      postgres:
+        condition: service_healthy
+      inventory:
+        condition: service_started
+    ports:
+      - "8084:8084"
+
   frontend:
     image: node:22-alpine
     working_dir: /app
     volumes:
       - ./frontend:/app
-      - /app/node_modules
+      - frontend_modules:/app/node_modules
+    command: sh -c "npm ci && npm run dev -- --host 0.0.0.0"
     environment:
-      API_PROXY_TARGET: http://backend:8080
-    command: sh -c "npm install && npm run dev -- --host 0.0.0.0"
+      CATALOG_PROXY_TARGET: http://catalog:8081
+      CINEMA_PROXY_TARGET: http://cinema:8082
+      INVENTORY_PROXY_TARGET: http://inventory:8083
+      BOOKING_PROXY_TARGET: http://booking:8084
+    depends_on:
+      - catalog
+      - cinema
+      - inventory
+      - booking
     ports:
       - "5173:5173"
-    depends_on:
-      - backend
+
 volumes:
-  cinebook_pgdata:
+  postgres_data:
   maven_cache:
+  frontend_modules:
